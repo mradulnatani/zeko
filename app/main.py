@@ -9,6 +9,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
+import math
+
 app = FastAPI(title="URL Shortener")
 
 START_TIME = time.time()
@@ -26,6 +28,14 @@ class URLRequest(BaseModel):
 def generate_code(length=6):
     chars = string.ascii_letters + string.digits
     return "".join(random.choices(chars, k=length))
+
+
+def redis_available():
+    try:
+        r.ping()
+        return True
+    except Exception:
+        return False
 
 
 @app.post("/shorten")
@@ -52,6 +62,26 @@ def get_stats(short_code: str):
     }
 
 
+@app.get("/health")
+def health_check():
+
+    uptime = round(time.time() - START_TIME, 2)
+
+    redis_check = redis_available()
+
+    response = {
+            "sevice_status":"healthy" if redis_check else "unhealthy",
+            "uptime": uptime,
+            "redis_status":"available" if redis_check else "unavailable"
+            }
+    if not redis_check:
+        raise HTTPException(status_code=503, detail=response)
+
+    return response
+
+
+
+
 @app.get("/{short_code}")
 def redirect_to_url(short_code: str):
     url = r.get(f"url:{short_code}")
@@ -59,3 +89,6 @@ def redirect_to_url(short_code: str):
         raise HTTPException(status_code=404, detail="Short URL not found")
     r.incr(f"clicks:{short_code}")
     return RedirectResponse(url=url)
+
+
+    
