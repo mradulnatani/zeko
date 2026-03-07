@@ -111,9 +111,65 @@ See `INCIDENT.md`
 
 ## Production Readiness
 
-> If this project had to run in production serving real users, what are 3 things you'd change or add?
+For a production environment, I would focus on **observability, reliability, and security**. Here are three concrete improvements I would add to this project.
 
-1.
-2.
-3.
+---
+
+## 1. Monitoring and Alerting
+
+In production, it is critical to detect performance issues before users report them. I would introduce a monitoring stack using **Prometheus and Grafana** to collect and visualize metrics from the API, Redis, and the infrastructure.
+
+Key metrics to monitor would include:
+
+* API response latency
+* error rates (especially 5xx responses)
+* Redis command latency
+* CPU, memory, and disk I/O usage
+* container health status
+
+I would also configure alerts so the team is notified when abnormal conditions occur, such as:
+
+* Redis latency exceeding a threshold
+* API response time spikes
+* health checks failing
+* high error rates
+
+This would allow engineers to quickly detect and respond to incidents like the one observed in the logs.
+
+---
+
+## 2. High Availability and Scalability
+
+The current setup has **single points of failure**, especially the Redis instance and the API container. In production, I would improve availability by introducing redundancy.
+
+Improvements would include:
+
+* running multiple FastAPI instances behind Nginx for load balancing
+* adding Redis replication with one primary and one or more replicas
+* preparing the architecture for horizontal scaling
+
+For example:
+
+Client -> Nginx -> multiple FastAPI containers -> Redis primary + replicas
+
+This ensures that if one API instance fails or traffic increases, the system can continue serving requests reliably.
+
+---
+
+## 3. Improved Security and Production Hardening
+
+The current configuration is functional but lacks several production security measures. I would enhance the system with stronger security controls.
+
+Key improvements would include:
+
+* enabling HTTPS with TLS certificates
+* adding security headers in Nginx (Content-Security-Policy, X-Frame-Options)
+* hiding the Nginx version (`server_tokens off`), as every opensource project has its own vulnerabilities which can easily be seen on the github issues so it is  better to hide the version so that no one can use those vulnerabilities against us.
+* implementing API rate limiting to prevent abuse (the rate limiting can be done both at the webserver level and at api level)
+* adding proper authentication and authorization if the API is public
+
+These changes would protect the application from common web vulnerabilities and misuse.
+
+
+
 
